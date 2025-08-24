@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SentimenAI - Analisis Sentimen Indonesia</title>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .gradient-bg {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .card {
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .result-card {
+        transform: translateY(10px);
+        opacity: 0;
+        animation: slideUp 0.5s ease forwards;
+      }
+
+      @keyframes slideUp {
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .loading {
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .sentiment-positive {
+        color: #10b981;
+        background: rgba(16, 185, 129, 0.1);
+      }
+      .sentiment-negative {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.1);
+      }
+      .sentiment-neutral {
+        color: #f59e0b;
+        background: rgba(245, 158, 11, 0.1);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen gradient-bg">
+    <!-- Header -->
+    <header class="bg-white shadow-lg">
+      <div class="max-w-6xl mx-auto px-4 py-6">
+        <div class="text-center">
+          <h1 class="text-4xl font-bold text-gray-800 mb-2">
+            <i class="fas fa-brain text-purple-600 mr-3"></i>
+            SentimenAI
+          </h1>
+          <p class="text-gray-600">
+            Analisis Sentimen Teks Bahasa Indonesia dengan AI
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main Panel -->
+        <div class="lg:col-span-2 space-y-6">
+          <!-- Input Section -->
+          <div class="card rounded-xl shadow-xl p-6">
+            <div class="flex items-center mb-4">
+              <i class="fas fa-edit text-blue-600 mr-2"></i>
+              <h2 class="text-xl font-semibold text-gray-800">
+                Input Teks untuk Analisis
+              </h2>
+            </div>
+
+            <textarea
+              id="inputText"
+              placeholder="Ketikkan teks yang ingin dianalisis sentimen nya... &#10;Contoh: 'Makanannya enak banget, suka deh!' atau 'Pelayanan di restoran ini lambat sekali.'"
+              class="w-full h-32 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              maxlength="1000"
+            ></textarea>
+
+            <div class="flex justify-between items-center mt-4">
+              <span id="charCount" class="text-sm text-gray-500"
+                >0/1000 karakter</span
+              >
+              <button
+                id="analyzeBtn"
+                class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-2 rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                <i class="fas fa-chart-line mr-2"></i>
+                <span id="btnText">Analisis Sentimen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Results Section -->
+          <div id="resultsSection" class="card rounded-xl shadow-xl p-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">
+              <i class="fas fa-chart-bar text-green-600 mr-2"></i>
+              Hasil Analisis
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <!-- Sentiment Result -->
+              <div id="sentimentCard" class="p-4 rounded-lg border-2">
+                <div class="text-center">
+                  <div class="text-3xl mb-2">
+                    <i id="sentimentIcon"></i>
+                  </div>
+                  <div class="font-bold text-lg" id="sentimentText"></div>
+                </div>
+              </div>
+
+              <!-- Confidence Score -->
+              <div class="p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
+                <div class="text-center">
+                  <div
+                    class="text-2xl font-bold text-blue-600"
+                    id="confidenceScore"
+                  ></div>
+                  <div class="text-sm text-blue-600">Tingkat Keyakinan</div>
+                </div>
+              </div>
+
+              <!-- Polarity Score -->
+              <div
+                class="p-4 bg-purple-50 border-2 border-purple-200 rounded-lg"
+              >
+                <div class="text-center">
+                  <div
+                    class="text-2xl font-bold text-purple-600"
+                    id="polarityScore"
+                  ></div>
+                  <div class="text-sm text-purple-600">Skor Polaritas</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Word Analysis -->
+            <div class="bg-gray-50 rounded-lg p-4">
+              <h3 class="font-semibold mb-3 text-gray-700">
+                Detail Analisis Kata:
+              </h3>
+              <div class="grid grid-cols-3 gap-4 text-sm">
+                <div class="text-green-600">
+                  <i class="fas fa-smile mr-1"></i>
+                  <span class="font-medium">Kata Positif: </span>
+                  <span id="positiveWords"></span>
+                </div>
+                <div class="text-red-600">
+                  <i class="fas fa-frown mr-1"></i>
+                  <span class="font-medium">Kata Negatif: </span>
+                  <span id="negativeWords"></span>
+                </div>
+                <div class="text-gray-600">
+                  <i class="fas fa-file-alt mr-1"></i>
+                  <span class="font-medium">Total Kata: </span>
+                  <span id="totalWords"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Statistics Section -->
+          <div class="card rounded-xl shadow-xl p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xl font-semibold text-gray-800">
+                <i class="fas fa-chart-pie text-indigo-600 mr-2"></i>
+                Statistik Analisis
+              </h2>
+              <button
+                id="refreshStats"
+                class="text-indigo-600 hover:text-indigo-800"
+              >
+                <i class="fas fa-sync-alt"></i>
+              </button>
+            </div>
+
+            <div id="statsContent">
+              <p class="text-gray-500 text-center py-4">
+                Belum ada data statistik
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+          <!-- History Section -->
+          <div class="card rounded-xl shadow-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center">
+                <i class="fas fa-history text-purple-600 mr-2"></i>
+                <h2 class="text-lg font-semibold text-gray-800">
+                  Riwayat Analisis
+                </h2>
+              </div>
+              <button
+                id="clearHistory"
+                class="text-red-500 hover:text-red-700 p-1 rounded"
+              >
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+
+            <div id="historyContent">
+              <p class="text-gray-500 text-center py-8">
+                Belum ada riwayat analisis
+              </p>
+            </div>
+          </div>
+          <!-- Import / Export Section -->
+          <div class="card rounded-xl shadow-xl p-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">
+              <i class="fas fa-file-export text-green-600 mr-2"></i>
+              Ekspor / Impor Data
+            </h2>
+            <div class="space-y-3">
+              <!-- Download CSV -->
+              <a
+                href="/download-csv"
+                class="block bg-green-500 text-white text-center py-2 rounded-lg hover:bg-green-600 transition"
+              >
+                <i class="fas fa-download mr-2"></i> Download CSV
+              </a>
+
+              <!-- Upload CSV -->
+              <form
+                id="uploadForm"
+                class="space-y-2"
+                enctype="multipart/form-data"
+              >
+                <input
+                  type="file"
+                  name="file"
+                  accept=".csv"
+                  class="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                />
+                <button
+                  type="submit"
+                  class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
+                >
+                  <i class="fas fa-upload mr-2"></i> Upload CSV
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Info Section -->
+          <div class="card rounded-xl shadow-xl p-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">
+              <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+              Tentang SentimenAI
+            </h2>
+
+            <div class="space-y-4 text-sm text-gray-600">
+              <div>
+                <h3 class="font-semibold mb-2 text-gray-700">Teknologi:</h3>
+                <ul class="space-y-1">
+                  <li>• Flask Backend dengan Python</li>
+                  <li>• TextBlob + Lexicon Analysis</li>
+                  <li>• SQLite Database</li>
+                  <li>• Real-time Processing</li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 class="font-semibold mb-2 text-gray-700">Fitur:</h3>
+                <ul class="space-y-1">
+                  <li>• Analisis Bahasa Indonesia</li>
+                  <li>• Deteksi Intensifier</li>
+                  <li>• Handling Negasi</li>
+                  <li>• Riwayat Permanen</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300"
+    >
+      <div class="flex items-center">
+        <i class="fas fa-check-circle mr-2"></i>
+        <span id="toastMessage">Pesan berhasil!</span>
+      </div>
+    </div>
+
+    <script>
+      class SentimenAI {
+        constructor() {
+          this.initElements();
+          this.bindEvents();
+          this.loadHistory();
+          this.loadStats();
+        }
+
+        initElements() {
+          this.inputText = document.getElementById("inputText");
+          this.charCount = document.getElementById("charCount");
+          this.analyzeBtn = document.getElementById("analyzeBtn");
+          this.btnText = document.getElementById("btnText");
+          this.resultsSection = document.getElementById("resultsSection");
+          this.historyContent = document.getElementById("historyContent");
+          this.statsContent = document.getElementById("statsContent");
+          this.clearHistoryBtn = document.getElementById("clearHistory");
+          this.refreshStatsBtn = document.getElementById("refreshStats");
+          this.toast = document.getElementById("toast");
+          this.toastMessage = document.getElementById("toastMessage");
+        }
+
+        bindEvents() {
+          this.inputText.addEventListener("input", () =>
+            this.updateCharCount()
+          );
+          this.analyzeBtn.addEventListener("click", () =>
+            this.analyzeSentiment()
+          );
+          this.clearHistoryBtn.addEventListener("click", () =>
+            this.clearHistory()
+          );
+          this.refreshStatsBtn.addEventListener("click", () =>
+            this.loadStats()
+          );
+
+          // Enter key to analyze
+          this.inputText.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && e.ctrlKey) {
+              this.analyzeSentiment();
+            }
+          });
+        }
+
+        updateCharCount() {
+          const length = this.inputText.value.length;
+          this.charCount.textContent = `${length}/1000 karakter`;
+
+          if (length > 900) {
+            this.charCount.classList.add("text-red-500");
+          } else {
+            this.charCount.classList.remove("text-red-500");
+          }
+        }
+
+        async analyzeSentiment() {
+          const text = this.inputText.value.trim();
+
+          if (!text) {
+            this.showToast("Masukkan teks untuk dianalisis!", "error");
+            return;
+          }
+
+          // Set loading state
+          this.setLoading(true);
+
+          try {
+            const response = await fetch("/analyze", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ text }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              throw new Error(data.error || "Error dalam analisis");
+            }
+
+            this.displayResults(data);
+            this.loadHistory();
+            this.loadStats();
+            this.showToast("Analisis berhasil!", "success");
+          } catch (error) {
+            console.error("Error:", error);
+            this.showToast(error.message, "error");
+          } finally {
+            this.setLoading(false);
+          }
+        }
+
+        setLoading(loading) {
+          if (loading) {
+            this.analyzeBtn.disabled = true;
+            this.btnText.innerHTML =
+              '<i class="fas fa-spinner loading mr-2"></i>Menganalisis...';
+          } else {
+            this.analyzeBtn.disabled = false;
+            this.btnText.innerHTML =
+              '<i class="fas fa-chart-line mr-2"></i>Analisis Sentimen';
+          }
+        }
+
+        displayResults(data) {
+          // Show results section
+          this.resultsSection.classList.remove("hidden");
+          this.resultsSection.classList.add("result-card");
+
+          // Set sentiment
+          const sentimentCard = document.getElementById("sentimentCard");
+          const sentimentIcon = document.getElementById("sentimentIcon");
+          const sentimentText = document.getElementById("sentimentText");
+
+          sentimentText.textContent = data.sentiment;
+
+          if (data.sentiment === "Positif") {
+            sentimentCard.className =
+              "p-4 rounded-lg border-2 sentiment-positive";
+            sentimentIcon.className = "fas fa-smile text-green-600";
+          } else if (data.sentiment === "Negatif") {
+            sentimentCard.className =
+              "p-4 rounded-lg border-2 sentiment-negative";
+            sentimentIcon.className = "fas fa-frown text-red-600";
+          } else {
+            sentimentCard.className =
+              "p-4 rounded-lg border-2 sentiment-neutral";
+            sentimentIcon.className = "fas fa-meh text-yellow-600";
+          }
+
+          // Set scores
+          document.getElementById(
+            "confidenceScore"
+          ).textContent = `${data.confidence}%`;
+          document.getElementById("polarityScore").textContent = data.polarity;
+
+          // Set word counts
+          document.getElementById("positiveWords").textContent =
+            data.positive_words;
+          document.getElementById("negativeWords").textContent =
+            data.negative_words;
+          document.getElementById("totalWords").textContent = data.total_words;
+
+          // Scroll to results
+          this.resultsSection.scrollIntoView({ behavior: "smooth" });
+        }
+
+        async loadHistory() {
+          try {
+            const response = await fetch("/history");
+            const history = await response.json();
+
+            if (history.length === 0) {
+              this.historyContent.innerHTML =
+                '<p class="text-gray-500 text-center py-8">Belum ada riwayat analisis</p>';
+              return;
+            }
+
+            let historyHtml =
+              '<div class="space-y-3 max-h-96 overflow-y-auto">';
+
+            history.forEach((item) => {
+              const iconClass =
+                item.sentiment === "Positif"
+                  ? "fa-smile text-green-600"
+                  : item.sentiment === "Negatif"
+                  ? "fa-frown text-red-600"
+                  : "fa-meh text-yellow-600";
+
+              historyHtml += `
+                            <div class="border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-2">
+                                        <i class="fas ${iconClass}"></i>
+                                        <span class="font-medium text-sm">${
+                                          item.sentiment
+                                        }</span>
+                                    </div>
+                                    <span class="text-xs text-gray-500">${
+                                      item.confidence
+                                    }%</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-1">${
+                                  item.text
+                                }</p>
+                                <p class="text-xs text-gray-400">${new Date(
+                                  item.timestamp
+                                ).toLocaleString("id-ID")}</p>
+                            </div>
+                        `;
+            });
+
+            historyHtml += "</div>";
+            this.historyContent.innerHTML = historyHtml;
+          } catch (error) {
+            console.error("Error loading history:", error);
+          }
+        }
+
+        async loadStats() {
+          try {
+            const response = await fetch("/stats");
+            const data = await response.json();
+
+            if (data.total_analyses === 0) {
+              this.statsContent.innerHTML =
+                '<p class="text-gray-500 text-center py-4">Belum ada data statistik</p>';
+              return;
+            }
+
+            let statsHtml = `
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-600">Total Analisis: <span class="font-bold">${data.total_analyses}</span></p>
+                        </div>
+                        <div class="space-y-3">
+                    `;
+
+            Object.entries(data.stats).forEach(([sentiment, info]) => {
+              const colorClass =
+                sentiment === "Positif"
+                  ? "bg-green-100 text-green-800"
+                  : sentiment === "Negatif"
+                  ? "bg-red-100 text-red-800"
+                  : "bg-yellow-100 text-yellow-800";
+
+              statsHtml += `
+                            <div class="flex justify-between items-center p-2 ${colorClass} rounded">
+                                <span class="font-medium">${sentiment}</span>
+                                <div class="text-right">
+                                    <div class="text-sm">${info.count} (${info.percentage}%)</div>
+                                    <div class="text-xs">Avg: ${info.avg_confidence}%</div>
+                                </div>
+                            </div>
+                        `;
+            });
+
+            statsHtml += "</div>";
+            this.statsContent.innerHTML = statsHtml;
+          } catch (error) {
+            console.error("Error loading stats:", error);
+          }
+        }
+
+        async clearHistory() {
+          if (!confirm("Yakin ingin menghapus semua riwayat analisis?")) return;
+
+          try {
+            const response = await fetch("/clear-history", {
+              method: "POST",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              throw new Error(data.error || "Error menghapus history");
+            }
+
+            this.loadHistory();
+            this.loadStats();
+            this.showToast("Riwayat berhasil dihapus!", "success");
+          } catch (error) {
+            console.error("Error:", error);
+            this.showToast(error.message, "error");
+          }
+        }
+
+        showToast(message, type = "success") {
+          this.toastMessage.textContent = message;
+
+          // Set toast color based on type
+          if (type === "error") {
+            this.toast.className =
+              "fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300";
+          } else {
+            this.toast.className =
+              "fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300";
+          }
+
+          // Hide toast after 3 seconds
+          setTimeout(() => {
+            this.toast.classList.add("translate-x-full");
+          }, 3000);
+        }
+      }
+
+      document
+        .getElementById("uploadForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+
+          try {
+            const response = await fetch("/upload-csv", {
+              method: "POST",
+              body: formData,
+            });
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.error || "Gagal upload CSV");
+
+            alert("✅ " + data.message);
+            location.reload(); // refresh data
+          } catch (error) {
+            alert("❌ " + error.message);
+          }
+        });
+
+      // Initialize app when DOM is loaded
+      document.addEventListener("DOMContentLoaded", () => {
+        new SentimenAI();
+      });
+    </script>
+  </body>
+</html>
